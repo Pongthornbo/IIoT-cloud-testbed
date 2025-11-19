@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ems-blackbox-cpu
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: ems-blackbox-cpu
+  template:
+    metadata:
+      labels:
+        app: ems-blackbox-cpu
+    spec:
+      containers:
+      - name: burner-container
+        image: ems-simulator:latest
+        imagePullPolicy: Never 
+        env:
+          - name: DB_HOST
+            value: "timescaledb-service"
+          - name: DB_USER
+            value: "postgres"
+          - name: DB_PASS
+            value: "password"
+        resources:
+          requests:
+            cpu: "100m"
+          limits:
+            cpu: "500m" 
+            memory: "256Mi"
+       

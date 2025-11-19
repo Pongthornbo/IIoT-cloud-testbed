@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: telegraf-config
+data:
+  telegraf.conf: |
+    # --- การตั้งค่าทั่วไป ---
+    [agent]
+      interval = "5s"
+      round_interval = true
+      metric_batch_size = 1000
+      metric_buffer_limit = 10000
+
+    # --- 1. รับข้อมูล EMS จาก MQTT (ของเดิม) ---
+    [[inputs.mqtt_consumer]]
+      servers = ["tcp://mqtt-broker-service:1883"]
+      topics = ["telemetry/#"]
+      data_format = "json"
+      tag_keys = ["device_id"]
+      name_override = "sensor_data"
+
+    # --- 2. วัดค่า CPU ของระบบ (ส่วนที่ต้องเพิ่ม!) ---
+    # ⬇️ ต้องมีก้อนนี้ Telegraf ถึงจะเริ่มเก็บค่า CPU ครับ ⬇️
+    [[inputs.cpu]]
+      percpu = false       # false = เอาค่ารวมเฉลี่ยทุก Core (ดูง่ายกว่า)
+      totalcpu = true      # true = เก็บค่ารวม
+      collect_cpu_time = false
+      report_active = false
+      # ข้อมูลจะถูกส่งไปที่ตารางชื่อ "cpu" ใน Database โดยอัตโนมัติ
+
+    # --- 3. ส่งลง Database (ของเดิม) ---
+    [[outputs.postgresql]]
+      connection = "host=timescaledb-service user=postgres password=password dbname=postgres sslmode=disable"
